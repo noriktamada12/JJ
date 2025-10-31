@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pencatat Uang - Voice Recognition</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: #ffffff;
+            color: #000000;
+            min-height: 100vh;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        .plum-flowers {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 200px;
+            pointer-events: none;
+            z-index: 1;
+            overflow: hidden;
+        }
+
+        .flower {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            opacity: 0;
+            animation: fallAndFade 8s infinite;
+        }
+
+        @keyframes fallAndFade {
+            0% {
+                opacity: 0;
+                transform: translateY(-50px) rotate(0deg);
+            }
+            10% {
+                opacity: 0.6;
+            }
+            90% {
+                opacity: 0.3;
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(250px) rotate(360deg);
+            }
+        }
+
+        .flower:nth-child(1) { left: 10%; animation-delay: 0s; }
+        .flower:nth-child(2) { left: 25%; animation-delay: 2s; }
+        .flower:nth-child(3) { left: 40%; animation-delay: 4s; }
+        .flower:nth-child(4) { left: 60%; animation-delay: 1s; }
+        .flower:nth-child(5) { left: 75%; animation-delay: 3s; }
+        .flower:nth-child(6) { left: 90%; animation-delay: 5s; }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 2;
+        }
+
+        h1 {
+            text-align: center;
+            font-weight: 700;
+            font-size: 2rem;
+            margin-bottom: 10px;
+            margin-top: 30px;
+        }
+
+        .subtitle {
+            text-align: center;
+            font-weight: 300;
+            font-size: 0.9rem;
+            margin-bottom: 30px;
+            opacity: 0.7;
+        }
+
+        .voice-section {
+            background: #ffffff;
+            border: 2px solid #000000;
+            border-radius: 16px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .voice-section:hover {
+            box-shadow: 0 6px 30px rgba(0, 0, 0, 0.15);
+        }
+
+        .voice-btn {
+            width: 100%;
+            padding: 20px;
+            background: #000000;
+            color: #ffffff;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        .voice-btn:hover {
+            background: #333333;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .voice-btn.listening {
+            background: #666666;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .transcript {
+            margin-top: 15px;
+            padding: 15px;
+            background: #f5f5f5;
+            border-radius: 8px;
+            min-height: 50px;
+            font-size: 0.95rem;
+            font-style: italic;
+        }
+
+        .card {
+            background: #ffffff;
+            border: 1px solid #e0e0e0;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            transform: translateY(-2px);
+        }
+
+        .card-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .summary-item {
+            background: #f9f9f9;
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid #e0e0e0;
+            text-align: center;
+        }
+
+        .summary-label {
+            font-size: 0.85rem;
+            font-weight: 500;
+            opacity: 0.7;
+            margin-bottom: 8px;
+        }
+
+        .summary-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .income {
+            color: #2d7f3e;
+        }
+
+        .expense {
+            color: #c4302b;
+        }
+
+        .transaction-item {
+            padding: 15px;
+            border-bottom: 1px solid #f0f0f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: background 0.2s ease;
+        }
+
+        .transaction-item:hover {
+            background: #fafafa;
+        }
+
+        .transaction-item:last-child {
+            border-bottom: none;
+        }
+
+        .transaction-info {
+            flex: 1;
+        }
+
+        .transaction-desc {
+            font-weight: 500;
+            margin-bottom: 5px;
+        }
+
+        .transaction-date {
+            font-size: 0.8rem;
+            opacity: 0.6;
+        }
+
+        .transaction-amount {
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+
+        .delete-btn {
+            background: #000000;
+            color: #ffffff;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            margin-left: 10px;
+            transition: all 0.3s ease;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        .delete-btn:hover {
+            background: #c4302b;
+        }
+
+        .reset-btn {
+            width: 100%;
+            padding: 15px;
+            background: #000000;
+            color: #ffffff;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 20px;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        .reset-btn:hover {
+            background: #c4302b;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-top: 20px;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-top: 20px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            opacity: 0.5;
+            font-style: italic;
+        }
+
+        @media (max-width: 600px) {
+            h1 {
+                font-size: 1.5rem;
+            }
+
+            .voice-section {
+                padding: 20px;
+            }
+
+            .summary-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .transaction-item {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+
+            .delete-btn {
+                margin-left: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="plum-flowers">
+        <svg class="flower" viewBox="0 0 40 40">
+            <circle cx="20" cy="20" r="4" fill="#ffb3d9"/>
+            <circle cx="14" cy="16" r="5" fill="#ffc4e1" opacity="0.8"/>
+            <circle cx="26" cy="16" r="5" fill="#ffc4e1" opacity="0.8"/>
+            <circle cx="14" cy="24" r="5" fill="#ffc4e1" opacity="0.8"/>
+            <circle cx="26" cy="24" r="5" fill="#ffc4e1" opacity="0.8"/>
+        </svg>
+        <svg class="flower" viewBox="0 0 40 40">
+            <circle cx="20" cy="20" r="4" fill="#ffb3d9"/>
+            <circle cx="14" cy="16" r="5" fill="#ffc4e1" opacity="0.8"/>
+            <circle cx="26" cy="16" r="5" fill="#ffc4e1" opacity="0.8"/>
+            <circle cx="14" cy="24" r="5" fill="#ffc4e1" opacity="0.8"/>
+            <circle cx="26" cy="24" r="5" fill="#ffc4e1" opacity="0.8"/>
+        </svg>
+        <svg class="flower" viewBox="0 0 40 40">
+            <circle cx="20" cy="20" r="4" fill="#ffb3d9"/>
+            <circle cx="14" cy="16" r="5" fill="#ffc4e1" opacity="0.8"/>
+            <circle cx="26" cy="16" r="5" fill="#ffc4e1" opacity="0.8"/>
+            <circle cx="14" cy="24" r="5" fill="#ffc4e1" opacity="0.8"/>
+            <circle cx="26" cy="24" r="5" fill="#ffc4e1" opacity="0.8"/>
+        </svg>
+        <svg class="flower" viewBox="0 0 40 40">
+            <circle cx="20" cy="20" r="4" fill="#ffb3d9"/>
+            <circle cx="14" cy="16" r="5" fill="#ffc4e1" opacity="0.8"/>
+            <circle cx="26" cy="16" r="5" fill="#ffc4e1" opacity="0.8"/>
+            <circle cx="14" cy="24" r="5" fill="#ffc4e1" opacity="0.8"/>
+            <circle cx="26" cy="24" r="5" fill="#ffc4e1" opacity="0.8"/>
+        </svg>
+        <svg class="flower" viewBox="0 0 40 40">
+            <circle cx="20" cy="20" r="4" fill="#ffb3d9"/>
+            <circle cx="14" cy="16" r="5" fill="#ffc4e1" opacity="0.8"/>
+            <circle cx="26" cy="16" r="5" fill="#ffc4e1" opacity="0.8"/>
+            <circle cx="14" cy="24" r="5" fill="#ffc4e1" opacity="0.8"/>
+            <circle cx="26" cy="24" r="5" fill="#ffc4e1" opacity="0.8"/>
+        </svg>
+        <svg class="flower" viewBox="0 0 40 40">
+            <circle cx="20" cy="20" r="4" fill="#ffb3d9"/>
+            <circle cx="14" cy="16" r="5" fill="#ffc4e1" opacity="0.8"/>
+            <circle cx="26" cy="16" r="5" fill="#ffc4e1" opacity="0.8"/>
+            <circle cx="14" cy="24" r="5" fill="#ffc4e1" opacity="0.8"/>
+            <circle cx="26" cy="24" r="5" fill="#ffc4e1" opacity="0.8"/>
+        </svg>
+    </div>
+
+    <div class="container">
+        <h1>Madda J</h1>
+        <p class="subtitle">Notes Money</p>
+
+        <div class="voice-section">
+            <button class="voice-btn" id="voiceBtn">Tekan untuk Bicara</button>
+            <div class="transcript" id="transcript">Contoh: "5000 kopi" atau "kopi 5000"</div>
+        </div>
+
+        <div class="summary-grid">
+            <div class="summary-item">
+                <div class="summary-label">Hari Ini</div>
+                <div class="summary-value" id="dailyTotal">Rp 0</div>
+            </div>
+            <div class="summary-item">
+                <div class="summary-label">Minggu Ini</div>
+                <div class="summary-value" id="weeklyTotal">Rp 0</div>
+            </div>
+            <div class="summary-item">
+                <div class="summary-label">Bulan Ini</div>
+                <div class="summary-value" id="monthlyTotal">Rp 0</div>
+            </div>
+            <div class="summary-item">
+                <div class="summary-label">Tahun Ini</div>
+                <div class="summary-value" id="yearlyTotal">Rp 0</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">
+                📝 Riwayat Transaksi
+                <button class="reset-btn" onclick="resetAllData()" style="width: auto; padding: 10px 20px; margin: 0;">Hapus Semua</button>
+            </div>
+            <div id="transactionList"></div>
+        </div>
+    </div>
+
+    <script>
+        let transactions = [];
+        let recognition;
+
+        // Load data from memory
+        function loadData() {
+            const stored = localStorage.getItem('moneyTransactions');
+            if (stored) {
+                transactions = JSON.parse(stored);
+            }
+        }
+
+        // Save data to memory
+        function saveData() {
+            localStorage.setItem('moneyTransactions', JSON.stringify(transactions));
+        }
+
+        // Initialize Speech Recognition
+        function initSpeechRecognition() {
+            if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+                alert('Browser Anda tidak mendukung Speech Recognition. Gunakan Chrome atau Edge.');
+                return;
+            }
+
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            recognition = new SpeechRecognition();
+            recognition.lang = 'id-ID';
+            recognition.continuous = false;
+            recognition.interimResults = false;
+
+            recognition.onstart = () => {
+                document.getElementById('voiceBtn').classList.add('listening');
+                document.getElementById('voiceBtn').textContent = 'Mendengarkan...';
+            };
+
+            recognition.onresult = (event) => {
+                const transcript = event.results[0][0].transcript.toLowerCase();
+                document.getElementById('transcript').textContent = `Anda berkata: "${transcript}"`;
+                processVoiceCommand(transcript);
+            };
+
+            recognition.onerror = (event) => {
+                console.error('Speech recognition error:', event.error);
+                document.getElementById('transcript').textContent = 'Terjadi kesalahan. Coba lagi.';
+            };
+
+            recognition.onend = () => {
+                document.getElementById('voiceBtn').classList.remove('listening');
+                document.getElementById('voiceBtn').textContent = '🎤 Tekan untuk Bicara';
+            };
+        }
+
+        // Start voice recognition
+        document.getElementById('voiceBtn').addEventListener('click', () => {
+            if (recognition) {
+                recognition.start();
+            }
+        });
+
+        // Process voice command
+        function processVoiceCommand(text) {
+            // Extract amount
+            const amountMatch = text.match(/(\d+\.?\d*)/);
+            if (!amountMatch) {
+                document.getElementById('transcript').textContent = 'Tidak dapat mendeteksi nominal. Coba lagi.';
+                return;
+            }
+
+            const amount = parseFloat(amountMatch[0]);
+
+            // Determine type
+            let type = 'expense';
+            if (text.includes('pemasukan') || text.includes('masuk') || text.includes('terima') || text.includes('gaji') || text.includes('dapat')) {
+                type = 'income';
+            }
+
+            // Extract description
+            let description = '';
+            if (text.includes('untuk')) {
+                description = text.split('untuk')[1].trim();
+            } else if (text.includes('dari')) {
+                description = text.split('dari')[1].trim();
+            } else if (text.includes('buat')) {
+                description = text.split('buat')[1].trim();
+            } else {
+                description = type === 'income' ? 'Pemasukan' : 'Pengeluaran';
+            }
+
+            // Remove numbers from description
+            description = description.replace(/\d+/g, '').trim();
+
+            // Create transaction
+            const transaction = {
+                id: Date.now(),
+                type: type,
+                amount: amount,
+                description: description || (type === 'income' ? 'Pemasukan' : 'Pengeluaran'),
+                date: new Date().toISOString()
+            };
+
+            transactions.unshift(transaction);
+            saveData();
+            updateUI();
+
+            document.getElementById('transcript').textContent = `✅ Berhasil dicatat: ${type === 'income' ? 'Pemasukan' : 'Pengeluaran'} Rp ${formatCurrency(amount)} - ${transaction.description}`;
+        }
+
+        // Format currency
+        function formatCurrency(amount) {
+            return new Intl.NumberFormat('id-ID').format(amount);
+        }
+
+        // Calculate totals
+        function calculateTotals() {
+            const now = new Date();
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            const weekStart = new Date(today);
+            weekStart.setDate(today.getDate() - today.getDay());
+            const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+            const yearStart = new Date(now.getFullYear(), 0, 1);
+
+            let daily = 0, weekly = 0, monthly = 0, yearly = 0;
+
+            transactions.forEach(t => {
+                const tDate = new Date(t.date);
+                const amount = t.type === 'income' ? t.amount : -t.amount;
+
+                if (tDate >= today) daily += amount;
+                if (tDate >= weekStart) weekly += amount;
+                if (tDate >= monthStart) monthly += amount;
+                if (tDate >= yearStart) yearly += amount;
+            });
+
+            return { daily, weekly, monthly, yearly };
+        }
+
+        // Update UI
+        function updateUI() {
+            const totals = calculateTotals();
+
+            document.getElementById('dailyTotal').textContent = `Rp ${formatCurrency(totals.daily)}`;
+            document.getElementById('weeklyTotal').textContent = `Rp ${formatCurrency(totals.weekly)}`;
+            document.getElementById('monthlyTotal').textContent = `Rp ${formatCurrency(totals.monthly)}`;
+            document.getElementById('yearlyTotal').textContent = `Rp ${formatCurrency(totals.yearly)}`;
+
+            // Color based on positive/negative
+            document.getElementById('dailyTotal').className = `summary-value ${totals.daily >= 0 ? 'income' : 'expense'}`;
+            document.getElementById('weeklyTotal').className = `summary-value ${totals.weekly >= 0 ? 'income' : 'expense'}`;
+            document.getElementById('monthlyTotal').className = `summary-value ${totals.monthly >= 0 ? 'income' : 'expense'}`;
+            document.getElementById('yearlyTotal').className = `summary-value ${totals.yearly >= 0 ? 'income' : 'expense'}`;
+
+            // Update transaction list
+            const listEl = document.getElementById('transactionList');
+            if (transactions.length === 0) {
+                listEl.innerHTML = '<div class="empty-state">Belum ada transaksi</div>';
+            } else {
+                listEl.innerHTML = transactions.map(t => `
+                    <div class="transaction-item">
+                        <div class="transaction-info">
+                            <div class="transaction-desc">${t.description}</div>
+                            <div class="transaction-date">${new Date(t.date).toLocaleString('id-ID', { 
+                                day: 'numeric', 
+                                month: 'long', 
+                                year: 'numeric',
+                                hour: '2-digit',
+                                minute: '2-digit'
+                            })}</div>
+                        </div>
+                        <div style="display: flex; align-items: center;">
+                            <div class="transaction-amount ${t.type}">${t.type === 'income' ? '+' : '-'}Rp ${formatCurrency(t.amount)}</div>
+                            <button class="delete-btn" onclick="deleteTransaction(${t.id})">Hapus</button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+        }
+
+        // Delete transaction
+        function deleteTransaction(id) {
+            if (confirm('Hapus transaksi ini?')) {
+                transactions = transactions.filter(t => t.id !== id);
+                saveData();
+                updateUI();
+            }
+        }
+
+        // Reset all data
+        function resetAllData() {
+            if (confirm('Hapus semua data transaksi? Tindakan ini tidak dapat dibatalkan.')) {
+                transactions = [];
+                saveData();
+                updateUI();
+                document.getElementById('transcript').textContent = '✅ Semua data telah dihapus';
+            }
+        }
+
+        // Initialize
+        loadData();
+        initSpeechRecognition();
+        updateUI();
+    </script>
+</body>
+</html>
